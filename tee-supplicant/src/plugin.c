@@ -76,7 +76,11 @@ static enum plugin_err load_plugin(const char *name, struct plugin *p)
 	void *handle = NULL;
 	struct plugin_method *m = NULL;
 
+#ifdef PTAPI_SUPPLICANT
+	handle = dlopen(name, RTLD_NOW);
+#else
 	handle = dlopen(name, RTLD_LAZY);
+#endif
 	if (!handle)
 		return PLUGIN_DL_OPEN_ERR;
 
@@ -109,6 +113,9 @@ static TEEC_Result plugin_invoke(TEEC_UUID *u, unsigned int cmd,
 
 TEEC_Result plugin_load_all(void)
 {
+#ifdef PTAPI_SUPPLICANT
+	TEEC_UUID required = PT_PLUGIN_UUID;
+#endif
 	DIR *dir = NULL;
 	enum plugin_err res = PLUGIN_OK;
 	TEEC_Result teec_res = TEEC_SUCCESS;
@@ -120,8 +127,11 @@ TEEC_Result plugin_load_all(void)
 	if (!dir) {
 		IMSG("could not open directory %s", supplicant_params.plugin_load_path);
 
-		/* don't generate error if there is no the dir */
+#ifdef PTAPI_SUPPLICANT
+		return TEEC_ERROR_ITEM_NOT_FOUND;
+#else
 		return TEEC_SUCCESS;
+#endif
 	}
 
 	while ((entry = readdir(dir))) {
@@ -180,6 +190,10 @@ TEEC_Result plugin_load_all(void)
 	}
 
 	closedir(dir);
+#ifdef PTAPI_SUPPLICANT
+	if (!find_plugin(&required))
+		return TEEC_ERROR_ITEM_NOT_FOUND;
+#endif
 	return TEEC_SUCCESS;
 }
 

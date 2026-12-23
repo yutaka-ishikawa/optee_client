@@ -71,13 +71,22 @@ TEES_CFLAGS	+= -DTEE_SUPP_PLUGINS \
 		   -DTEE_PLUGIN_LOAD_PATH=\"$(CFG_TEE_PLUGIN_LOAD_PATH)\"
 endif
 
+# A PTAPI build requires the caller's plugin UUID and a usable plugin.
+ifneq ($(strip $(PTAPI_NOTIFY_HEADER)),)
+ifneq ($(CFG_TEE_SUPP_PLUGINS),y)
+$(error PTAPI requires CFG_TEE_SUPP_PLUGINS=y)
+endif
+TEES_CFLAGS += -DPTAPI_SUPPLICANT
+TEES_CFLAGS_plugin.c += -include $(PTAPI_NOTIFY_HEADER)
+endif
+
 TEES_LFLAGS	+= -lpthread
 # Needed to get clock_gettime() for for glibc versions before 2.17
-TEES_LFLAGS	+= -lrt
+TEES_LFLAGS	+= $(or $(TEES_RT_LIB),-lrt)
 
 ifeq ($(CFG_TEE_SUPP_PLUGINS),y)
 # Needed to dynamically load user plugins
-TEES_LFLAGS	+= -ldl
+TEES_LFLAGS	+= $(or $(TEES_DL_LIB),-ldl)
 # Needed for dlopen()
 TEES_LFLAGS 	+= -Wl,-rpath=$(CFG_TEE_PLUGIN_LOAD_PATH)
 endif

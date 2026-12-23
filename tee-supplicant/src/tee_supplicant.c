@@ -938,6 +938,13 @@ int main(int argc, char *argv[])
 		exit(EXIT_FAILURE);
 	}
 
+#ifdef PTAPI_SUPPLICANT
+	/* Validate the plugin before touching the exclusive TEE device. */
+	if (getenv("PTAPI_CHECK_ONLY") &&
+	    !strcmp(getenv("PTAPI_CHECK_ONLY"), "1"))
+		return EXIT_SUCCESS;
+#endif
+
 	if (daemonize) {
 		if (pipe(pipefd) < 0) {
 			EMSG("pipe(): %s", strerror(errno));
